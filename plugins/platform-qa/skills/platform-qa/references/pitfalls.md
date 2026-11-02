@@ -27,7 +27,8 @@
 
 ## Recording
 - **Never record the screen, desktop or Claude window.** A window recording captured the user's sidebar, chat and a *different* Claude session — unshareable. Cropping doesn't fix it (the panel can show other sessions too). Use browser screenshots or `gif_creator` only.
-- **Screenshot videos are slides** (≈3 s per step). Say so in the report so a still frame isn't mistaken for a freeze.
+- **Videos looked like slides** when each screenshot was just held for 3 s. The default `--style motion` now animates a cursor, click highlight, push-in and cross-fades — but only for shots whose manifest entry has a `click`/`box`, so record those as you go. Without them a section still plays as near-stills.
+- **Reusing one tab for several sites loses sign-ins.** Navigating the tab the user signed in on (ERP, Social, Meta) to another site dropped their session. Open a new tab per site.
 
 ## Video files and hosting
 - **Encode for the web:** faststart (`-movflags +faststart`), a keyframe every second, H.264 yuv420p — `make_videos.py` does this. Without it, players stall and seeking freezes.

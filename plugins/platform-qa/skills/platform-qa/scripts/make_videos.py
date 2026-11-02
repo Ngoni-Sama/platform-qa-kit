@@ -19,6 +19,15 @@ Two ways to tell it which screenshots belong to which section:
        python make_videos.py mark  --out <qa-folder> dashboard
        python make_videos.py build --out <qa-folder> --shots-dir <screenshot folder>
 
+Videos play like a screen recording by default (--style motion, 25 fps): a
+cursor glides to each click, the clicked button is outlined, a ripple marks the
+click, the view pushes in slightly and screens cross-fade. For that, give each
+shot its action in the manifest (coordinates in the screenshot's own pixels):
+       {"path": "C:/.../shot3.jpg", "click": [729, 101],
+        "box": [686, 87, 772, 116], "caption": "Add channels"}
+Shots without "click" are shown with the cursor resting. --style slides holds
+each screenshot still for --seconds instead.
+
 Output (report.html sits in <qa-folder> and links these):
   <qa-folder>/videos/NN-<id>.mp4          web-ready: faststart, keyframe every 1 s
   <qa-folder>/videos/posters/NN-<id>.jpg  poster for click-to-play
@@ -106,6 +115,169 @@ def video_from_images(ff, shots, out, seconds):
         return len(frames)
 
 
+# ---- motion style: screenshots played like a screen recording ---------------
+#
+# A shot in the manifest is either a path, or an object:
+#   {"path": "...jpg", "click": [x, y], "box": [x0, y0, x1, y1], "caption": "Open Channels"}
+# click/box are in the screenshot's own pixels (the coordinate frame the
+# screenshot tool reported). The click is the action taken ON that screen, which
+# leads to the next shot: the cursor glides there, the box highlights the button,
+# a ripple shows the click, then the video cross-fades to the next screen.
+
+MOTION_FPS = 25
+HOLD_S, MOVE_S, CLICK_S, FADE_S = 1.1, 0.7, 0.45, 0.35
+ZOOM_MAX = 1.06
+ACCENT = (37, 99, 235)
+
+
+def _font(size):
+    from PIL import ImageFont
+    for name in ("segoeui.ttf", "arial.ttf", "DejaVuSans.ttf", "Helvetica.ttc"):
+        for base in ("", "C:/Windows/Fonts/", "/usr/share/fonts/truetype/dejavu/", "/System/Library/Fonts/"):
+            try:
+                return ImageFont.truetype(base + name, size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _ease(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def _load_shot(item, size):
+    """Fit one screenshot into the section frame; scale its click/box with it."""
+    from PIL import Image
+    item = {"path": item} if isinstance(item, str) else dict(item)
+    img = Image.open(item["path"]).convert("RGB")
+    fw, fh = size
+    scale = min(fw / img.width, fh / img.height)
+    w, h = round(img.width * scale), round(img.height * scale)
+    canvas = Image.new("RGB", size, "white")
+    ox, oy = (fw - w) // 2, (fh - h) // 2
+    canvas.paste(img.resize((w, h), Image.LANCZOS), (ox, oy))
+    fit = lambda x, y: (ox + x * scale, oy + y * scale)
+    click = fit(*item["click"]) if item.get("click") else None
+    box = (*fit(*item["box"][:2]), *fit(*item["box"][2:])) if item.get("box") else None
+    if box and not click:
+        click = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+    return canvas, click, box, item.get("caption")
+
+
+def _zoomed(img, focus, amount):
+    """Crop toward the focus point and scale back up: a slow push-in."""
+    if amount <= 1.0001:
+        return img
+    from PIL import Image
+    w, h = img.size
+    cw, ch = w / amount, h / amount
+    fx, fy = focus or (w / 2, h / 2)
+    x0 = min(max(fx - cw / 2, 0), w - cw)
+    y0 = min(max(fy - ch / 2, 0), h - ch)
+    return img.resize((w, h), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))
+
+
+def _map(pt, img_size, focus, amount):
+    """Where a point lands after _zoomed()."""
+    if amount <= 1.0001 or pt is None:
+        return pt
+    w, h = img_size
+    cw, ch = w / amount, h / amount
+    fx, fy = focus or (w / 2, h / 2)
+    x0 = min(max(fx - cw / 2, 0), w - cw)
+    y0 = min(max(fy - ch / 2, 0), h - ch)
+    return ((pt[0] - x0) * amount, (pt[1] - y0) * amount)
+
+
+def _overlay(frame, cursor, box, ripple, caption, font):
+    from PIL import Image, ImageDraw
+    layer = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    if box:
+        d.rounded_rectangle(box, radius=8, outline=ACCENT + (235,), width=3, fill=ACCENT + (28,))
+    if ripple is not None and cursor:
+        r = 8 + 26 * ripple
+        d.ellipse((cursor[0] - r, cursor[1] - r, cursor[0] + r, cursor[1] + r),
+                  outline=ACCENT + (int(220 * (1 - ripple)),), width=4)
+    if cursor:
+        x, y = cursor
+        arrow = [(x, y), (x, y + 22), (x + 6, y + 16), (x + 10, y + 26), (x + 14, y + 24), (x + 10, y + 15), (x + 17, y + 15)]
+        d.polygon([(px + 1.5, py + 1.5) for px, py in arrow], fill=(0, 0, 0, 70))
+        d.polygon(arrow, fill=(255, 255, 255, 255), outline=(20, 20, 20, 255))
+    if caption:
+        pad = 10
+        tw = d.textlength(caption, font=font)
+        th = font.size + 6
+        x0 = (frame.width - tw) / 2 - pad
+        y0 = frame.height - th - 2 * pad - 8
+        d.rounded_rectangle((x0, y0, x0 + tw + 2 * pad, y0 + th + pad), radius=10, fill=(17, 24, 39, 205))
+        d.text((x0 + pad, y0 + pad / 2), caption, font=font, fill=(255, 255, 255, 255))
+    return Image.alpha_composite(frame.convert("RGBA"), layer).convert("RGB")
+
+
+def video_motion(ff, shots, out):
+    """Render a section as a screen-recording-style video at 25 fps."""
+    from PIL import Image
+    paths = [s if isinstance(s, str) else s["path"] for s in shots]
+    sizes = [Image.open(p).size for p in paths]
+    fw = max(w for w, _ in sizes)
+    fh = max(h for _, h in sizes)
+    fw, fh = fw + fw % 2, fh + fh % 2
+    loaded = [_load_shot(s, (fw, fh)) for s in shots]
+    font = _font(max(14, fw // 52))
+    proc = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                             "-s", f"{fw}x{fh}", "-r", str(MOTION_FPS), "-i", "-", "-vf", "format=yuv420p",
+                             "-r", str(MOTION_FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+                             "-g", str(MOTION_FPS), "-keyint_min", str(MOTION_FPS), "-movflags", "+faststart",
+                             "-an", out], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    n = lambda s: max(1, round(s * MOTION_FPS))
+    cursor = (fw * 0.5, fh * 0.55)
+    prev_last = None
+
+    def emit(img):
+        proc.stdin.write(img.tobytes())
+
+    for i, (img, click, box, caption) in enumerate(loaded):
+        has_action = click is not None
+        steps = n(HOLD_S) + (n(MOVE_S) + n(CLICK_S) if has_action else 0)
+        start = cursor
+        for k in range(steps):
+            zoom = 1 + (ZOOM_MAX - 1) * _ease(k / max(1, steps - 1)) if has_action else 1 + 0.02 * k / steps
+            base = _zoomed(img, click, zoom)
+            m_box = None
+            if box:
+                a, b = _map(box[:2], img.size, click, zoom), _map(box[2:], img.size, click, zoom)
+                m_box = (*a, *b)
+            ripple = None
+            if has_action:
+                target = _map(click, img.size, click, zoom)
+                t_move = (k - n(HOLD_S) * 0.6) / n(MOVE_S)
+                cur = (start[0] + (target[0] - start[0]) * _ease(t_move),
+                       start[1] + (target[1] - start[1]) * _ease(t_move))
+                t_click = (k - n(HOLD_S) * 0.6 - n(MOVE_S)) / n(CLICK_S)
+                if t_click >= 0:
+                    ripple = min(1.0, t_click)
+                show_box = m_box if t_move > 0.5 else None
+            else:
+                cur, show_box = _map(start, img.size, None, zoom), m_box
+            frame = _overlay(base, cur, show_box, ripple, caption, font)
+            if prev_last is not None and k < n(FADE_S):
+                frame = Image.blend(prev_last, frame, (k + 1) / n(FADE_S))
+            emit(frame)
+            last_frame = frame
+        if has_action:
+            cursor = click
+        prev_last = last_frame
+    for _ in range(n(0.8)):
+        emit(prev_last)
+    proc.stdin.close()
+    err = proc.stderr.read().decode(errors="replace")
+    if proc.wait() != 0:
+        raise RuntimeError(err.strip().splitlines()[-1] if err.strip() else "ffmpeg failed")
+    return len(loaded)
+
+
 def video_from_gif(ff, gif, out):
     run([ff, "-hide_banner", "-loglevel", "error", "-y", "-i", gif, "-vf", SCALE, *ENCODE, out])
     return 1
@@ -158,8 +330,13 @@ def build(args):
             if sec.get("gif"):
                 used = video_from_gif(ff, sec["gif"], out)
             else:
-                shots = [s for s in sec.get("shots", []) if os.path.exists(s)]
-                used = video_from_images(ff, shots, out, args.seconds) if shots else 0
+                shots = [s for s in sec.get("shots", []) if os.path.exists(s if isinstance(s, str) else s["path"])]
+                if not shots:
+                    used = 0
+                elif args.style == "motion":
+                    used = video_motion(ff, shots, out)
+                else:
+                    used = video_from_images(ff, [s if isinstance(s, str) else s["path"] for s in shots], out, args.seconds)
             if not used:
                 print(f"SKIP {name}: no frames")
                 continue
@@ -219,7 +396,10 @@ def main():
     b.add_argument("--out", required=True, help="QA output folder (report.html goes here)")
     b.add_argument("--manifest", help="JSON listing each section's screenshots or GIF")
     b.add_argument("--shots-dir", help="folder of screenshots, grouped by sections.csv time markers")
-    b.add_argument("--seconds", type=float, default=3.0, help="seconds each screenshot is shown")
+    b.add_argument("--seconds", type=float, default=3.0, help="slides style: seconds each screenshot is shown")
+    b.add_argument("--style", choices=["motion", "slides"], default="motion",
+                   help="motion (default): cursor, click highlight, zoom and cross-fades at 25 fps; "
+                        "slides: each screenshot held still")
     b.set_defaults(func=build)
     e = sub.add_parser("embed", help="write a single-file copy of the report with videos inlined")
     e.add_argument("--out", required=True, help="QA output folder holding report.html and videos/")
