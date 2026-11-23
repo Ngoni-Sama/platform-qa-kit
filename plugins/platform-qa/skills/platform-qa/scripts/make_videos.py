@@ -11,8 +11,11 @@ Two ways to tell it which screenshots belong to which section:
      manifest.json:
        {"sections": [
           {"id": "dashboard", "shots": ["C:/.../shot1.jpg", "C:/.../shot2.jpg"]},
-          {"id": "agent-support-bot", "gif": "C:/.../support-bot.gif"}
+          {"id": "agent-support-bot", "gif": "C:/.../support-bot.gif"},
+          {"id": "android-booking", "video": "C:/.../04-booking.mp4"}
        ]}
+     "video" takes an Android device recording (adb screenrecord): it only shows
+     the device screen, and is re-encoded web-ready like the others.
 
   2. Time markers - mark the start of each section while testing, then let the
      script group every screenshot in a folder by file time:
@@ -155,8 +158,9 @@ def build(args):
         name = f"{n:02d}-{slug(sec['id'])}"
         out = os.path.join(vid_dir, name + ".mp4")
         try:
-            if sec.get("gif"):
-                used = video_from_gif(ff, sec["gif"], out)
+            clip = sec.get("gif") or sec.get("video")
+            if clip:
+                used = video_from_gif(ff, clip, out) if os.path.exists(clip) else 0
             else:
                 shots = [s for s in sec.get("shots", []) if os.path.exists(s)]
                 used = video_from_images(ff, shots, out, args.seconds) if shots else 0

@@ -1,13 +1,13 @@
 ---
 name: platform-qa
-description: Recorded end-to-end QA of a live web platform (dashboard, SaaS app, admin portal, AI-agent product) — read-only page checks, API and console error capture, AI agent answer + memory tests, browser-only videos per section, and a polished HTML walkthrough report with suggested fixes. Works with Claude's built-in browser (Claude Code desktop) or Claude in Chrome (Cowork, the Chrome extension, Claude Code --chrome). Use when asked to "test my site/platform", "QA the dashboard", "check if the agents work", "record tests" or "make a test report".
+description: Recorded end-to-end QA of a live web platform (dashboard, SaaS app, admin portal, AI-agent product) — read-only page checks, API and console error capture, AI agent answer + memory tests, browser-only videos per section, and a polished HTML walkthrough report with suggested fixes. Works with Claude's built-in browser (Claude Code desktop) or Claude in Chrome (Cowork, the Chrome extension, Claude Code --chrome), and with Android apps (APK in BlueStacks, LDPlayer, Nox, an Android Studio emulator or a USB phone) driven over adb. Use when asked to "test my site/platform/app", "QA the dashboard", "QA this APK", "check if the agents work", "record tests" or "make a test report".
 ---
 
 # Platform QA — recorded end-to-end testing
 
 You test a live platform like a careful QA engineer and hand back **evidence** (a browser-only video per section, API status codes, console errors) and a **report** the team can act on: a step-by-step walkthrough with findings and concrete suggested fixes. You find problems; you don't fix the platform.
 
-Before running, read **references/pitfalls.md** (problems real runs hit, and the fix for each). When writing the report read **references/report-guide.md**; before sharing or publishing anything read **references/publishing.md**.
+Before running, read **references/pitfalls.md** (problems real runs hit, and the fix for each); for Android apps also read **references/android.md**. When writing the report read **references/report-guide.md**; before sharing or publishing anything read **references/publishing.md**.
 
 ## Ground rules (non-negotiable)
 
@@ -16,11 +16,13 @@ Before running, read **references/pitfalls.md** (problems real runs hit, and the
 3. **Plan first.** After discovery, list the tests in two groups: (A) read-only checks, (B) tests that send prompts to AI agents (they create conversations and use credits). Wait for approval.
 4. **Mark what you create.** Start every prompt with `[QA TEST]`. Don't delete anything you created.
 5. **Safe agent prompts.** Agents that can act (email, chat, Git, CRM): add "Do NOT call any tools or send anything". Agents over personal data (CVs, patients, customers): ask for non-identifying fields only; never repeat personal names in the report.
-6. **Videos show only the browser.** Build them from browser screenshots or the browser's own GIF recorder. Never record the screen, the desktop or the Claude window — that captures the user's other sessions, chat and apps.
+6. **Videos show only the browser or the device.** Build them from browser screenshots or the browser's own GIF recorder; for Android apps use the device's own `screenrecord` or adb screenshots. Never record the PC screen, the desktop, the emulator window or the Claude window — that captures the user's other sessions, chat and apps.
 7. **Don't reload or type URLs** on single-page apps until you've tested that a reload keeps the session (do that test last). Navigate by clicking or with the app's client-side router.
 8. **Ask before anything outward-facing:** pushing to a repo, deploying, publishing, which git identity to commit as. Check a repo is private before pushing data that shows people (see publishing.md).
 
 ## Step 0 — Detect the environment
+
+**Android app?** If the target is an APK or an app open in an emulator (BlueStacks, LDPlayer, Nox, Android Studio) or on a phone, read **references/android.md** and drive it with `scripts/adb_qa.ps1` (or raw `adb`) instead of browser tools. Steps 3–6 below still apply: discovery is per screen, the plan, `[QA TEST]` marking, report and sharing rules are the same.
 
 **Browser tools** (use whichever is present; the tool names after the prefix are the same — `navigate`, `get_page_text`, `read_page`, `find`, `computer`, `javascript_tool`, `read_console_messages`, `read_network_requests`, `resize_window`):
 - `mcp__Claude_Browser__*` — the built-in browser in the Claude desktop app's Code tab. Separate sign-ins from the user's Chrome. Screenshots are saved as files (the result shows a `source:` path) → **screenshot videos**.

@@ -44,6 +44,13 @@ Copy `plugins/platform-qa/skills/platform-qa` to `~/.claude/skills/platform-qa` 
 
 If neither browser is available, Claude asks you to enable Claude in Chrome.
 
+## Android apps (APK)
+Open the app in an emulator (BlueStacks, LDPlayer, Nox, Android Studio) or plug in a phone with USB debugging on, then ask: "QA the app open in BlueStacks". Claude drives it over **adb**: it reads each screen's UI tree, taps, takes numbered screenshots, records the device screen per section (`adb screenrecord`, so only the app appears) and reads the device log. It also checks things web runs can't, like whether exports and downloads opened in Chrome work without a login, booking/payment amounts, back-button loops and cold-start time.
+
+- Needs `adb`: BlueStacks ships it (`C:\Program Files\BlueStacks_nxt\HD-Adb.exe`; turn on *Settings → Advanced → Android Debug Bridge*), or install Android platform-tools.
+- Windows helper: `scripts/adb_qa.ps1` (`init`, `ui`, `shot`, `tap`, `recstart`/`recstop`, `logerr`, …). On macOS/Linux Claude uses the same `adb` commands directly.
+- You still sign in yourself on the emulator. See [`references/android.md`](plugins/platform-qa/skills/platform-qa/references/android.md).
+
 ## Requirements for videos
 - **Python 3** and **ffmpeg**: `winget install Gyan.FFmpeg` (Windows), `brew install ffmpeg` (Mac), `apt install ffmpeg` (Linux), or just `pip install imageio-ffmpeg`.
 - Without a shell (for example the Chrome extension on its own), Claude puts screenshots or GIFs straight into the report instead.

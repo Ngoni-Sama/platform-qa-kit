@@ -36,7 +36,18 @@
 - **No Git LFS for report videos.** Vercel and similar hosts serve the 130-byte LFS pointer instead of the file unless LFS is switched on in their settings; clones need `git lfs install`. Screenshot videos are small — commit them as normal files.
 - **Mixed jpg/png frames** break ffmpeg's concat demuxer; `make_videos.py` normalises every frame first.
 
+## Android apps over adb
+- **Blind tap chains leave the app.** A batch of taps after one mistap went through Android Back into another app and the Play Store. Do one action, read the screen (`ui`), then the next; stop when the foreground app changes.
+- **Android Back on an emulator is not "close keyboard".** There is no on-screen keyboard, so Back left a compose screen and silently dropped the typed message.
+- **`screenrecord` stops at 180 s.** A section that runs longer simply isn't in the video. Keep sections short and check each video's duration.
+- **Links in the UI tree are often not clickable nodes** ("Forgot password?", "See all"): compute the centre from `bounds`, and expect a tap near the edge to miss.
+- **Signed-in menus shift** (an extra profile header), so coordinates from the signed-out run land on the wrong item. Re-dump the UI after signing in.
+- **Exports open in a Chrome tab**, outside the app's login. Always test the export URL from the PC without cookies — in one run it returned every booker's name to anyone.
+- **Emulator developer overlays** (Pointer location) appear in every screenshot and video.
+
 ## Windows shell (PowerShell 5.1)
+- **Positional parameters bind in order.** A helper declared `param($Cmd, $Name, $Arg)` called as `helper tap 450,671` puts the coordinates in `$Name`, and adb prints "Invalid arguments for command: tap". Give helpers one positional argument after the command.
+- **Node can be blocked while curl works.** Wrangler failed with `fetch failed` / `UND_ERR_CONNECT_TIMEOUT` although `curl` reached the same API; see publishing.md for deploying with curl.
 - **UTF-8 without BOM is read as ANSI**: scripts containing `→ … –` fail to parse, and `Get-Content -Raw` mangles UTF-8 files you then rewrite. Prefer Python for file edits; in PowerShell read with `[IO.File]::ReadAllText(path, [Text.Encoding]::UTF8)` and save `.ps1` files with a BOM.
 - **Commit messages with quotes** in a PowerShell here-string break `git commit -m`. Write the message to a file and use `git commit -F msg.txt`.
 - **Native commands writing to stderr** (git progress) show as red "errors" and exit codes like 255 even on success — check the actual result (`git log`, `git status -sb`, `git ls-remote`).

@@ -18,4 +18,11 @@ Only do this when the user asks, and confirm each outward-facing step.
 ## Hosting
 - **Vercel (Hobby/free):** deployments are **public** to anyone with the link; password protection is a paid feature. A private repo only deploys when the **commit author is the Vercel account owner** — otherwise "Deployment Blocked … did not have contributing access". Fix the commit identity, not the plan. Make sure the folder's `index.html` (from the template) is committed, or the site root is a 404. Add a `vercel.json` `X-Robots-Tag: noindex` header plus `robots.txt` `Disallow: /`.
 - **Private web hosting:** Cloudflare Pages + Cloudflare Access (free tier) can restrict the site to the company's email domain.
+- **Cloudflare Pages when wrangler can't connect** (Node blocked by a firewall/antivirus while `curl` works): use the direct-upload API with curl and the user's existing wrangler login (`oauth_token` in `~/.wrangler/config/default.toml` or `%APPDATA%\xdg.config\.wrangler\config\default.toml`; check `expiration_time`). Ask which account to use if `GET /accounts` lists several.
+  1. `POST /accounts/{id}/pages/projects` `{"name":"<random-name>","production_branch":"main"}` — a random name keeps the URL hard to guess.
+  2. `GET /accounts/{id}/pages/projects/{name}/upload-token` → `result.jwt`.
+  3. For each file: key = first 32 hex of `blake3(base64(file) + extension)` (wrangler's own `blake3-wasm` works offline: `node_modules/wrangler/node_modules/blake3-wasm`). `POST /pages/assets/upload` with `Authorization: Bearer <jwt>` and body `[{"key","value":<base64>,"metadata":{"contentType"},"base64":true}]` — one file per request keeps each body small.
+  4. `POST /pages/assets/upsert-hashes` `{"hashes":[…]}` with the jwt.
+  5. `POST /accounts/{id}/pages/projects/{name}/deployments` as multipart: `manifest={"/index.html":"<key>",…}` and `branch=main`.
+  6. Check the live URL returns 200 for the page, one image and one video. Add `<meta name="robots" content="noindex">` to the page. Tell the user the site is public and how to delete it (Workers & Pages → project → Settings → Delete).
 - **Simplest private option:** the private GitHub repo itself — collaborators clone it and open `report.html`.
