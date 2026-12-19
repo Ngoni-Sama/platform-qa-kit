@@ -45,6 +45,12 @@
 - **Exports open in a Chrome tab**, outside the app's login. Always test the export URL from the PC without cookies — in one run it returned every booker's name to anyone.
 - **Emulator developer overlays** (Pointer location) appear in every screenshot and video.
 
+## Android builds and releases
+- **A green build can be missing its own code.** An `android/` ignore rule also matched a local module's `android/` folder, so CI built and published an app without it. Run `apk_check.py` on the published file.
+- **Fallbacks hide it.** "Works in the Android app only" inside the Android app was the only sign. Treat any "not available" text on the platform it was made for as a serious finding.
+- **Previews with sample data prove nothing about the phone.** Never use them as evidence that a feature works.
+- **Check the published file, not your local build**; the local one still has the files CI never saw.
+
 ## Windows shell (PowerShell 5.1)
 - **Positional parameters bind in order.** A helper declared `param($Cmd, $Name, $Arg)` called as `helper tap 450,671` puts the coordinates in `$Name`, and adb prints "Invalid arguments for command: tap". Give helpers one positional argument after the command.
 - **Node can be blocked while curl works.** Wrangler failed with `fetch failed` / `UND_ERR_CONNECT_TIMEOUT` although `curl` reached the same API; see publishing.md for deploying with curl.

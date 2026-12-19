@@ -51,6 +51,12 @@ Open the app in an emulator (BlueStacks, LDPlayer, Nox, Android Studio) or plug 
 - Windows helper: `scripts/adb_qa.ps1` (`init`, `ui`, `shot`, `tap`, `recstart`/`recstop`, `logerr`, …). On macOS/Linux Claude uses the same `adb` commands directly.
 - You still sign in yourself on the emulator. See [`references/android.md`](plugins/platform-qa/skills/platform-qa/references/android.md).
 
+### Before you release an Android app
+Ask: "check this build before release". Two checks, described in [`references/android-release.md`](plugins/platform-qa/skills/platform-qa/references/android-release.md):
+
+- **What's in the build:** `python scripts/apk_check.py app-release.apk --source <repo>` fails if native code is ignored by Git, or if a service or screen declared in the source isn't in the APK or AAB. Takes seconds, needs only Python, and also works as a CI step.
+- **Does it work:** [`templates/android-ci/`](plugins/platform-qa/skills/platform-qa/templates/android-ci) is a GitHub Actions emulator test to copy into your app. It installs the app, taps through it, checks what's on screen and keeps screenshots. A small stand-in app can imitate another app's notifications.
+
 ## Requirements for videos
 - **Python 3** and **ffmpeg**: `winget install Gyan.FFmpeg` (Windows), `brew install ffmpeg` (Mac), `apt install ffmpeg` (Linux), or just `pip install imageio-ffmpeg`.
 - Without a shell (for example the Chrome extension on its own), Claude puts screenshots or GIFs straight into the report instead.
@@ -66,5 +72,6 @@ Reports usually show real people's data (staff emails, customer names), so keep 
 
 ## For maintainers
 - Skill source: `plugins/platform-qa/skills/platform-qa/`. Read `SKILL.md` first; `references/pitfalls.md` lists every problem real runs hit and its fix.
+- Run the tests with `python -m unittest discover tests`.
 - After editing, rebuild the upload ZIP with `python build_zip.py` and commit `dist/platform-qa.zip`.
 - Check the manifests with `claude plugin validate .` (repo root) and `claude plugin validate plugins/platform-qa`.
