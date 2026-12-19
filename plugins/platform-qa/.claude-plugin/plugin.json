@@ -1,7 +1,7 @@
 {
   "name": "platform-qa",
-  "version": "1.2.0",
-  "description": "Recorded end-to-end QA of live web platforms and Android apps (adb): read-only page checks, API/console errors, AI agent answer and memory tests, browser-only videos, and a walkthrough report with suggested fixes.",
+  "version": "1.3.0",
+  "description": "Recorded end-to-end QA of live web platforms and Android apps (adb): read-only page checks, API/console errors, AI agent answer and memory tests, Android release checks (build contents and CI emulator tests), browser-only videos, and a walkthrough report with suggested fixes.",
   "author": { "name": "Ngoni-Sama", "url": "https://github.com/Ngoni-Sama" },
   "homepage": "https://github.com/Ngoni-Sama/platform-qa-kit",
   "repository": "https://github.com/Ngoni-Sama/platform-qa-kit",

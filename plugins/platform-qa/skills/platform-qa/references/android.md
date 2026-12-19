@@ -1,6 +1,6 @@
 # Android apps (APK on an emulator or device)
 
-Use this when the thing under test is an Android app (an APK in BlueStacks, LDPlayer, Nox, an Android Studio emulator, or a phone on USB) instead of a website. You drive it over **adb**; the browser tools are not used. Ground rules 1–8 in SKILL.md still apply.
+Use this when the thing under test is an Android app (an APK in BlueStacks, LDPlayer, Nox, an Android Studio emulator, or a phone on USB) instead of a website. You drive it over **adb**; the browser tools are not used. Ground rules 1–8 in SKILL.md still apply. For checking a build before release, or running the main feature automatically in CI, see **android-release.md**.
 
 ## Tools
 - `scripts/adb_qa.ps1` (Windows) wraps everything below and checks the foreground app after every tap or key press. On macOS/Linux use the raw `adb` commands in the table.
@@ -20,7 +20,7 @@ Use this when the thing under test is an Android app (an APK in BlueStacks, LDPl
 | Video | `recstart 04-booking` … `recstop 04-booking` | `adb shell screenrecord --time-limit 170 /sdcard/v.mp4`, stop with `pkill -INT screenrecord`, `adb pull` |
 
 ## Workflow
-1. **Set up.** `init`, confirm the app is in the foreground (`top`), record version, targetSdk, Android version, screen size and timezone (`info`). Note granted permissions — camera, microphone or overlay with no feature that needs them is a finding.
+1. **Set up.** With the source or APK at hand, run `apk_check.py` first (see android-release.md). Then `init`, confirm the app is in the foreground (`top`), record version, targetSdk, Android version, screen size and timezone (`info`). Note granted permissions — camera, microphone or overlay with no feature that needs them is a finding.
 2. **Signed-out pass first.** Walk every tab and menu item as a guest: `ui` + `shot` on each screen. Check what a guest can see that they shouldn't (exports, member lists, message links).
 3. **Ask the user to sign in on the emulator themselves**, then confirm by reading the dashboard with `ui`.
 4. **Plan (A) read-only and (B) actions** as for web runs. Typical B items for apps: booking, sending a message, export/download, starting a payment and stopping at the payment page.

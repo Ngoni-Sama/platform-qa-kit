@@ -1,0 +1,8 @@
+<!-- A stand-in for another app, for test emulators only. build-stand-in.sh fills in the package name. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="STANDIN_PACKAGE">
+  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <application android:label="Test stand-in">
+    <activity android:name="com.example.standin.Send" android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
+  </application>
+</manifest>
